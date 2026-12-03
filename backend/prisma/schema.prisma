@@ -1,0 +1,218 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ORGANISER
+  ADMIN
+}
+
+enum SeatType {
+  REGULAR
+  PREMIUM
+  RECLINER
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  BOOKED
+}
+
+enum HoldStatus {
+  ACTIVE
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  holds           Hold[]
+  bookings        Booking[]
+  idempotencyKeys IdempotencyKey[]
+  createdMovies   Movie[]
+  createdShows    Show[]
+}
+
+model Movie {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  language    String
+  genre       String
+  duration    Int
+  posterUrl   String?
+  bannerUrl   String?
+  rating      Float?
+  releaseDate DateTime
+  createdBy   String?
+  createdAt   DateTime @default(now())
+
+  organiser User?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  shows     Show[]
+}
+
+model Theatre {
+  id        String   @id @default(uuid())
+  name      String
+  city      String
+  address   String
+  createdAt DateTime @default(now())
+
+  screens Screen[]
+}
+
+model Screen {
+  id        String @id @default(uuid())
+  name      String
+  theatreId String
+
+  theatre Theatre @relation(fields: [theatreId], references: [id])
+
+  seats Seat[]
+  shows Show[]
+
+  @@unique([theatreId, name])
+}
+
+model Seat {
+  id         String   @id @default(uuid())
+  screenId   String
+  row        String
+  seatNumber Int
+  type       SeatType @default(REGULAR)
+
+  screen Screen @relation(fields: [screenId], references: [id])
+
+  showSeats ShowSeat[]
+
+  @@unique([screenId, row, seatNumber])
+}
+
+model Show {
+  id        String   @id @default(uuid())
+  movieId   String
+  screenId  String
+  startTime DateTime
+  endTime   DateTime
+  basePrice Int
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  movie     Movie  @relation(fields: [movieId], references: [id])
+  screen    Screen @relation(fields: [screenId], references: [id])
+  organiser User?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  showSeats ShowSeat[]
+  holds     Hold[]
+  bookings  Booking[]
+
+  @@unique([screenId, startTime])
+  @@index([movieId, startTime])
+  @@index([createdBy])
+}
+
+model ShowSeat {
+  id        String     @id @default(uuid())
+  showId    String
+  seatId    String
+  price     Int
+  status    SeatStatus @default(AVAILABLE)
+  holdId    String?
+  bookingId String?
+
+  show    Show     @relation(fields: [showId], references: [id])
+  seat    Seat     @relation(fields: [seatId], references: [id])
+  hold    Hold?    @relation(fields: [holdId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@unique([showId, seatId])
+  @@index([showId, status])
+  @@index([holdId])
+  @@index([bookingId])
+}
+
+model Hold {
+  id        String     @id @default(uuid())
+  userId    String
+  showId    String
+  status    HoldStatus @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  show Show @relation(fields: [showId], references: [id])
+
+  seats   ShowSeat[]
+  booking Booking?
+
+  @@index([status, expiresAt])
+  @@index([userId])
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+  reference   String        @unique
+  userId      String
+  showId      String
+  holdId      String        @unique
+  totalAmount Int
+  status      BookingStatus @default(CONFIRMED)
+  createdAt   DateTime      @default(now())
+  cancelledAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+  show Show @relation(fields: [showId], references: [id])
+  hold Hold @relation(fields: [holdId], references: [id])
+
+  seats           ShowSeat[]
+  idempotencyKeys IdempotencyKey[]
+  ticketSeats     BookingSeat[]
+
+  @@index([userId, createdAt])
+}
+
+model BookingSeat {
+  id        String @id @default(uuid())
+  bookingId String
+  seatLabel String
+  price     Int
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@unique([bookingId, seatLabel])
+}
+
+model IdempotencyKey {
+  id          String   @id @default(uuid())
+  key         String
+  userId      String
+  requestHash String
+  bookingId   String
+  createdAt   DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@unique([userId, key])
+}
