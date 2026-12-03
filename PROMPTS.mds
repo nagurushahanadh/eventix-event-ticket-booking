@@ -1,0 +1,67 @@
+# PROMPTS.md: Eventix (Event Ticket Booking)
+
+This file records the prompts used to build the Eventix project with Claude, and the result of each one.
+
+## Project flow
+
+```
+Event → Venue → Event Schedule → Seat → Event Ticket
+```
+
+## Prompt log
+
+### Prompt 1: Starting point
+**Prompt:**
+> https://github.com/Manasa123-9/CineVerse can u change the topic and generate output images one by one
+
+**Result:** Claude could not open the repository (the fetch hit a rate limit) and asked for the new topic and the kind of output wanted.
+
+### Prompt 2: Defining the project
+**Prompt:**
+> Event → Venue → Event Schedule → Seat → Event Ticket this is my project proces generate code and output also
+
+**Result:** A working single-page booking app, `event-booking.html`, with these steps:
+
+| Step | What the user does |
+|------|--------------------|
+| Event | Picks an event (concert, comedy, dance, screening) |
+| Venue | Picks one of the venues hosting that event |
+| Schedule | Picks a show date and time and sees the seats left |
+| Seat | Selects up to 6 seats on a seat map; front rows cost more |
+| Ticket | Gets one ticket per seat with a code and barcode |
+
+### Prompt 3: Code request
+**Prompt:**
+> generate a code for above eventix-event ticket booking
+
+**Result:** The complete code delivered as one file, `event-booking.html` (HTML, CSS and JavaScript together, no installation needed).
+
+### Prompt 4: This file
+**Prompt:**
+> eventix-event ticket booking(`PROMPTS.md`)
+
+**Result:** This `PROMPTS.md` file.
+
+## Reusable prompt
+
+To regenerate or extend the project, use a prompt like this:
+
+> Build a single-file HTML/CSS/JavaScript event ticket booking app called Eventix with the flow Event → Venue → Event Schedule → Seat → Event Ticket. Include a step progress bar, a seat map with taken, selected and front-row seats, a price summary, and printable tickets with a ticket code and barcode. Use sample data for events, venues and schedules, keep it responsive, and support light and dark mode.
+
+## Ideas for follow-up prompts
+
+- Add a backend (Node.js and a database) so that booked seats are saved.
+- Add user login and a "My bookings" page.
+- Add a payment step before the ticket is issued.
+- Add a QR code on each ticket instead of the barcode.
+- Add an admin page for creating events, venues and schedules.
+
+## Data model
+
+```
+Event(id, name, category, description)
+Venue(id, name, city, rows, columns)
+EventSchedule(id, event_id, venue_id, date, time)
+Seat(id, venue_id, row, number, tier)
+EventTicket(id, schedule_id, seat_id, price, ticket_code)
+```
